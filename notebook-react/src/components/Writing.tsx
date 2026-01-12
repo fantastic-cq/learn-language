@@ -5,9 +5,10 @@ interface Props {
   articles: Article[]
   onSave: (title: string, content: string, editId?: number) => void
   onDelete: (id: number) => void
+  onShowToast: (message: string) => void
 }
 
-export default function Writing({ articles, onSave, onDelete }: Props) {
+export default function Writing({ articles, onSave, onDelete, onShowToast }: Props) {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -17,14 +18,14 @@ export default function Writing({ articles, onSave, onDelete }: Props) {
 
   const handleSave = () => {
     if (!title.trim() || !content.trim()) {
-      alert('请填写标题和内容！')
+      onShowToast('⚠️ 请填写标题和内容')
       return
     }
     onSave(title.trim(), content.trim(), editingId || undefined)
     setTitle('')
     setContent('')
     setEditingId(null)
-    alert('保存成功！')
+    onShowToast('✅ 保存成功')
   }
 
   const handleEdit = (article: Article) => {

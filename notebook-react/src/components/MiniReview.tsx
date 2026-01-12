@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Word } from '../types'
 import { REVIEW_INTERVALS } from '../utils/review'
 
@@ -8,7 +8,9 @@ interface Props {
 }
 
 export default function MiniReview({ words, onReview }: Props) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(() => {
+    return localStorage.getItem('miniReviewOpen') === 'true'
+  })
   const [isMinimized, setIsMinimized] = useState(false)
   const [queue, setQueue] = useState<Word[]>([])
   const [index, setIndex] = useState(0)
@@ -19,16 +21,51 @@ export default function MiniReview({ words, onReview }: Props) {
     new Date(w.nextReview) <= now && w.reviewLevel < REVIEW_INTERVALS.length
   ).length
 
-  const openReview = () => {
+  const loadQueue = useCallback(() => {
     const dueWords = words.filter(w => 
       new Date(w.nextReview) <= now && w.reviewLevel < REVIEW_INTERVALS.length
     ).sort(() => Math.random() - 0.5)
     setQueue(dueWords)
     setIndex(0)
     setIsFlipped(false)
+  }, [words])
+
+  const openReview = useCallback(() => {
+    loadQueue()
     setIsOpen(true)
     setIsMinimized(false)
+    localStorage.setItem('miniReviewOpen', 'true')
+  }, [loadQueue])
+
+  const closeReview = () => {
+    setIsOpen(false)
+    localStorage.setItem('miniReviewOpen', 'false')
   }
+
+  // 页面可见性变化时自动弹出
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && dueCount > 0) {
+        const lastShown = localStorage.getItem('miniReviewLastShown')
+        const now = Date.now()
+        // 每5分钟最多弹一次
+        if (!lastShown || now - parseInt(lastShown) > 5 * 60 * 1000) {
+          openReview()
+          localStorage.setItem('miniReviewLastShown', now.toString())
+        }
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [dueCount, openReview])
+
+  // 页面加载时如果之前是打开状态则恢复
+  useEffect(() => {
+    if (isOpen && queue.length === 0) {
+      loadQueue()
+    }
+  }, [isOpen, queue.length, loadQueue])
 
   const handleAnswer = (quality: number) => {
     const current = queue[index]
@@ -59,7 +96,7 @@ export default function MiniReview({ words, onReview }: Props) {
         <span>🧠 快速复习</span>
         <div>
           <button className="mini-btn" onClick={() => setIsMinimized(!isMinimized)}>−</button>
-          <button className="mini-btn" onClick={() => setIsOpen(false)}>×</button>
+          <button className="mini-btn" onClick={closeReview}>×</button>
         </div>
       </div>
       <div className="mini-review-body">

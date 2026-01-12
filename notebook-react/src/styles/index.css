@@ -2,6 +2,8 @@
 @import './language-selector.css';
 @import './modal.css';
 @import './mini-review.css';
+@import './dark-mode.css';
+@import './toast.css';
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 

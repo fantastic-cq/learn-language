@@ -94,3 +94,36 @@
   flex-wrap: wrap;
 }
 .review-buttons button { flex: 1; min-width: 100px; }
+
+.review-mode-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.review-mode-tabs button {
+  flex: 1;
+  padding: 10px;
+  border: 2px solid #e0e0e0;
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.3s;
+}
+.review-mode-tabs button:hover {
+  border-color: #667eea;
+}
+.review-mode-tabs button.active {
+  background: #667eea;
+  color: white;
+  border-color: #667eea;
+}
+[data-theme="dark"] .review-mode-tabs button {
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+[data-theme="dark"] .review-mode-tabs button.active {
+  background: #667eea;
+  color: white;
+}

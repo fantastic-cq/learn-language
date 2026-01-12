@@ -5,9 +5,10 @@ interface Props {
   categories: string[]
   onAdd: (word: Omit<Word, 'id' | 'createdAt' | 'reviewLevel' | 'nextReview' | 'reviewCount'>) => void
   onAddCategory: (cat: string) => void
+  onShowToast: (message: string) => void
 }
 
-export default function AddWord({ categories, onAdd, onAddCategory }: Props) {
+export default function AddWord({ categories, onAdd, onAddCategory, onShowToast }: Props) {
   const [english, setEnglish] = useState('')
   const [example, setExample] = useState('')
   const [category, setCategory] = useState(categories[0] || '日常用语')
@@ -26,7 +27,7 @@ export default function AddWord({ categories, onAdd, onAddCategory }: Props) {
     setEnglish('')
     setExample('')
     setNewCategory('')
-    alert('添加成功！')
+    onShowToast('✅ 添加成功')
   }
 
   return (

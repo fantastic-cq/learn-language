@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLocalStorage } from './hooks/useLocalStorage'
+import { useTheme } from './hooks/useTheme'
 import { Word, Article } from './types'
 import { calculateNextReview, REVIEW_INTERVALS } from './utils/review'
 import LanguageSelector from './components/LanguageSelector'
@@ -9,6 +10,7 @@ import Review from './components/Review'
 import Writing from './components/Writing'
 import MiniReview from './components/MiniReview'
 import Settings from './components/Settings'
+import Toast from './components/Toast'
 
 const DEFAULT_CATEGORIES = ['日常用语', '工作', '旅游', '学术', '其他']
 
@@ -21,6 +23,10 @@ export default function App() {
   
   const [activeTab, setActiveTab] = useState('list')
   const [showSettings, setShowSettings] = useState(false)
+  const { isDark, toggleTheme } = useTheme()
+  const [toast, setToast] = useState<string | null>(null)
+
+  const showToast = (message: string) => setToast(message)
 
   // Stats
   const now = new Date()
@@ -126,6 +132,7 @@ export default function App() {
         <h1>📚 我的{language}笔记本</h1>
         <p>基于艾宾浩斯遗忘曲线的智能复习系统</p>
         <div className="header-buttons">
+          <button className="theme-toggle" onClick={toggleTheme}>{isDark ? '☀️' : '🌙'}</button>
           <button className="header-btn" onClick={() => setShowSettings(true)}>⚙️ 设置</button>
           <button className="header-btn" onClick={() => setLanguage('')}>🌐 切换语言</button>
         </div>
@@ -152,9 +159,9 @@ export default function App() {
       </div>
 
       {activeTab === 'list' && <WordList words={words} categories={categories} onEdit={editWord} onDelete={deleteWord} />}
-      {activeTab === 'add' && <AddWord categories={categories} onAdd={addWord} onAddCategory={addCategory} />}
+      {activeTab === 'add' && <AddWord categories={categories} onAdd={addWord} onAddCategory={addCategory} onShowToast={showToast} />}
       {activeTab === 'review' && <Review words={words} onReview={handleReview} />}
-      {activeTab === 'writing' && <Writing articles={articles} onSave={saveArticle} onDelete={deleteArticle} />}
+      {activeTab === 'writing' && <Writing articles={articles} onSave={saveArticle} onDelete={deleteArticle} onShowToast={showToast} />}
 
       <MiniReview words={words} onReview={handleReview} />
 
