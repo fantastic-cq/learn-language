@@ -1,0 +1,96 @@
+/* Form */
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: #555; }
+.form-group input, .form-group textarea, .form-group select {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: border-color 0.3s;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+  outline: none;
+  border-color: #667eea;
+}
+.form-group textarea { resize: vertical; min-height: 80px; }
+
+/* Buttons */
+.btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.3s;
+}
+.btn:hover { transform: translateY(-2px); opacity: 0.9; }
+.btn-primary { background: #667eea; color: white; }
+.btn-danger { background: #f44336; color: white; }
+.btn-success { background: #4CAF50; color: white; }
+.btn-warning { background: #ff9800; color: white; }
+.btn-info { background: #2196F3; color: white; }
+
+/* Word Item */
+.word-item {
+  background: #f8f9fa;
+  border-radius: 10px;
+  padding: 15px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.word-item.due { border-left: 4px solid #f44336; }
+.word-item.mastered { border-left: 4px solid #4CAF50; }
+.word-content { flex: 1; min-width: 200px; }
+.word-content h3 { color: #333; margin-bottom: 5px; }
+.word-content p { color: #666; font-size: 0.9rem; }
+.word-meta { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+.word-meta .tag { 
+  background: #e0e0e0; 
+  color: #555; 
+  font-size: 0.75rem; 
+  padding: 3px 8px; 
+  border-radius: 15px;
+}
+.word-meta .category { background: #667eea; color: white; }
+.word-actions { display: flex; gap: 8px; }
+.word-actions button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.next-review { font-size: 0.8rem; color: #888; margin-top: 5px; }
+.next-review.due { color: #f44336; font-weight: bold; }
+
+/* Empty State */
+.empty-state { text-align: center; padding: 40px; color: #888; }
+
+/* Flashcard */
+.flashcard-inner {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 15px;
+  padding: 40px;
+  text-align: center;
+  min-height: 200px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: transform 0.3s;
+}
+.flashcard-inner:hover { transform: scale(1.02); }
+.review-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+.review-buttons button { flex: 1; min-width: 100px; }

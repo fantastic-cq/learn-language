@@ -280,6 +280,38 @@
             <h3 style="margin-bottom:15px;">📚 我的文章</h3>
             <div id="articleList"></div>
         </div>
+
+        <!-- 迷你复习悬浮窗 -->
+        <div id="miniReview" class="mini-review" style="display:none;">
+            <div class="mini-review-header">
+                <span>🧠 快速复习</span>
+                <div>
+                    <button class="mini-btn" onclick="toggleMiniReview()">−</button>
+                    <button class="mini-btn" onclick="closeMiniReview()">×</button>
+                </div>
+            </div>
+            <div id="miniReviewBody" class="mini-review-body">
+                <div id="miniNoReview" style="text-align:center;padding:20px;color:#666;">
+                    <p>🎉 暂无待复习</p>
+                </div>
+                <div id="miniCard" style="display:none;">
+                    <div class="mini-card-content" onclick="flipMiniCard()">
+                        <p id="miniCardFront" class="mini-front"></p>
+                        <p id="miniCardBack" class="mini-back" style="display:none;"></p>
+                    </div>
+                    <p style="text-align:center;color:#888;font-size:0.75rem;margin:8px 0;">点击翻转</p>
+                    <div class="mini-buttons">
+                        <button onclick="miniReviewAnswer(0)" style="background:#f44336;">😵</button>
+                        <button onclick="miniReviewAnswer(1)" style="background:#ff9800;">🤔</button>
+                        <button onclick="miniReviewAnswer(2)" style="background:#4CAF50;">😊</button>
+                    </div>
+                    <p id="miniProgress" style="text-align:center;font-size:0.75rem;color:#888;margin-top:8px;"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 悬浮按钮 -->
+        <button id="miniReviewToggle" class="mini-review-fab" onclick="openMiniReview()">🧠</button>
     </div>
     </div>
 </body>
@@ -516,6 +548,102 @@
         @media (max-width: 500px) {
             .language-options { grid-template-columns: repeat(2, 1fr); }
         }
+        
+        /* 迷你复习悬浮窗 */
+        .mini-review {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 280px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            z-index: 999;
+            overflow: hidden;
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .mini-review-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+            font-weight: 500;
+        }
+        .mini-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            margin-left: 5px;
+            font-size: 1rem;
+            line-height: 1;
+        }
+        .mini-btn:hover { background: rgba(255,255,255,0.3); }
+        .mini-review-body { padding: 15px; }
+        .mini-review.minimized .mini-review-body { display: none; }
+        .mini-card-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+        .mini-card-content:hover { transform: scale(1.02); }
+        .mini-front, .mini-back { margin: 0; font-size: 1rem; }
+        .mini-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+        .mini-buttons button {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: transform 0.2s;
+        }
+        .mini-buttons button:hover { transform: scale(1.05); }
+        .mini-review-fab {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            z-index: 998;
+            transition: transform 0.3s;
+        }
+        .mini-review-fab:hover { transform: scale(1.1); }
+        .mini-review-fab.has-due { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4); }
+            50% { box-shadow: 0 4px 25px rgba(244, 67, 54, 0.6); }
+        }
     </style>
 
     <script>
@@ -533,6 +661,9 @@
         let editingArticleId = null;
         let currentLanguage = localStorage.getItem('studyLanguage') || '';
         let currentFlag = localStorage.getItem('studyFlag') || '🇬🇧';
+        let miniReviewQueue = [];
+        let miniReviewIndex = 0;
+        let isMiniFlipped = false;
 
         // 初始化
         document.addEventListener('DOMContentLoaded', () => {
@@ -546,6 +677,7 @@
             setupTagInput();
             renderArticleList();
             setupWordCount();
+            updateMiniReviewFab();
         });
 
         // 语言选择
@@ -1075,5 +1207,104 @@
                 localStorage.setItem('englishArticles', JSON.stringify(articles));
                 renderArticleList();
             }
+        }
+
+        // ========== 迷你复习悬浮窗 ==========
+        
+        function updateMiniReviewFab() {
+            const now = new Date();
+            const dueCount = words.filter(w => 
+                new Date(w.nextReview) <= now && 
+                w.reviewLevel < REVIEW_INTERVALS.length
+            ).length;
+            
+            const fab = document.getElementById('miniReviewToggle');
+            if (dueCount > 0) {
+                fab.classList.add('has-due');
+                fab.title = `${dueCount} 个待复习`;
+            } else {
+                fab.classList.remove('has-due');
+                fab.title = '暂无待复习';
+            }
+        }
+
+        function openMiniReview() {
+            const now = new Date();
+            miniReviewQueue = words.filter(w => 
+                new Date(w.nextReview) <= now && 
+                w.reviewLevel < REVIEW_INTERVALS.length
+            );
+            miniReviewQueue.sort(() => Math.random() - 0.5);
+            miniReviewIndex = 0;
+            
+            document.getElementById('miniReviewToggle').style.display = 'none';
+            document.getElementById('miniReview').style.display = 'block';
+            document.getElementById('miniReview').classList.remove('minimized');
+            
+            showMiniCard();
+        }
+
+        function closeMiniReview() {
+            document.getElementById('miniReview').style.display = 'none';
+            document.getElementById('miniReviewToggle').style.display = 'block';
+        }
+
+        function toggleMiniReview() {
+            const mini = document.getElementById('miniReview');
+            mini.classList.toggle('minimized');
+        }
+
+        function showMiniCard() {
+            if (miniReviewQueue.length === 0 || miniReviewIndex >= miniReviewQueue.length) {
+                document.getElementById('miniNoReview').style.display = 'block';
+                document.getElementById('miniCard').style.display = 'none';
+                if (miniReviewIndex > 0) {
+                    document.getElementById('miniNoReview').innerHTML = '<p>🎉 本轮完成！</p><button class="btn btn-primary" style="margin-top:10px;padding:8px 16px;" onclick="openMiniReview()">再来一轮</button>';
+                }
+                return;
+            }
+            
+            const word = miniReviewQueue[miniReviewIndex];
+            document.getElementById('miniNoReview').style.display = 'none';
+            document.getElementById('miniCard').style.display = 'block';
+            document.getElementById('miniCardFront').textContent = word.english;
+            document.getElementById('miniCardBack').textContent = word.example || '(无例句)';
+            document.getElementById('miniProgress').textContent = `${miniReviewIndex + 1} / ${miniReviewQueue.length}`;
+            
+            isMiniFlipped = false;
+            document.getElementById('miniCardFront').style.display = 'block';
+            document.getElementById('miniCardBack').style.display = 'none';
+        }
+
+        function flipMiniCard() {
+            isMiniFlipped = !isMiniFlipped;
+            document.getElementById('miniCardFront').style.display = isMiniFlipped ? 'none' : 'block';
+            document.getElementById('miniCardBack').style.display = isMiniFlipped ? 'block' : 'none';
+        }
+
+        function miniReviewAnswer(quality) {
+            const word = miniReviewQueue[miniReviewIndex];
+            const wordIndex = words.findIndex(w => w.id === word.id);
+            
+            if (quality === 0) {
+                words[wordIndex].reviewLevel = 0;
+            } else if (quality === 2) {
+                words[wordIndex].reviewLevel = Math.min(
+                    words[wordIndex].reviewLevel + 1,
+                    REVIEW_INTERVALS.length
+                );
+            }
+            
+            const level = words[wordIndex].reviewLevel;
+            const interval = level < REVIEW_INTERVALS.length ? REVIEW_INTERVALS[level] : REVIEW_INTERVALS[REVIEW_INTERVALS.length - 1];
+            const nextReview = new Date();
+            nextReview.setTime(nextReview.getTime() + interval * 60 * 60 * 1000);
+            words[wordIndex].nextReview = nextReview.toISOString();
+            words[wordIndex].reviewCount++;
+            
+            saveWords();
+            updateMiniReviewFab();
+            miniReviewIndex++;
+            showMiniCard();
         }
     </script>
