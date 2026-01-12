@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📚 我的英语笔记本</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        header h1 { font-size: 2rem; margin-bottom: 10px; }
+        header p { opacity: 0.9; }
+        .stats {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .stat-item {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            background: rgba(255,255,255,0.9);
+            color: #333;
+            transition: all 0.3s;
+        }
+        .tab-btn:hover { transform: translateY(-2px); }
+        .tab-btn.active { background: #4CAF50; color: white; }
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .card h2 { margin-bottom: 20px; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: #555; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .tags-input {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            min-height: 50px;
+        }
+        .tag {
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .tag .remove { cursor: pointer; font-weight: bold; }
+        .tags-input input {
+            border: none;
+            outline: none;
+            flex: 1;
+            min-width: 100px;
+            padding: 5px;
+        }
+</style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 我的英语笔记本</h1>
+            <p>基于艾宾浩斯遗忘曲线的智能复习系统</p>
+            <div class="stats">
+                <span class="stat-item">📝 总词数: <span id="totalCount">0</span></span>
+                <span class="stat-item">🔥 今日待复习: <span id="dueCount">0</span></span>
+                <span class="stat-item">✅ 已掌握: <span id="masteredCount">0</span></span>
+            </div>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('list')">📋 单词列表</button>
+            <button class="tab-btn" onclick="showTab('add')">➕ 添加新词</button>
+            <button class="tab-btn" onclick="showTab('review')">🧠 开始复习</button>
+            <button class="tab-btn" onclick="showTab('settings')">⚙️ 设置</button>
+        </div>
+
+        <!-- 单词列表 -->
+        <div id="list-tab" class="card">
+            <h2>📋 单词列表</h2>
+            <div class="form-group">
+                <input type="text" id="searchInput" placeholder="搜索单词、释义或标签..." oninput="renderWordList()">
+            </div>
+            <div class="form-group">
+                <select id="filterCategory" onchange="renderWordList()">
+                    <option value="">全部分类</option>
+                </select>
+            </div>
+            <div id="wordList"></div>
+        </div>
+
+        <!-- 添加新词 -->
+        <div id="add-tab" class="card" style="display:none;">
+            <h2>➕ 添加新词/语句</h2>
+            <form id="addForm" onsubmit="addWord(event)">
+                <div class="form-group">
+                    <label>英文 *</label>
+                    <input type="text" id="english" required placeholder="hello / How are you?">
+                </div>
+
+                <div class="form-group">
+                    <label>例句（可选）</label>
+                    <textarea id="example" placeholder="Hello, my name is Tom."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>分类</label>
+                    <select id="category">
+                        <option value="日常用语">日常用语</option>
+                        <option value="工作">工作</option>
+                        <option value="旅游">旅游</option>
+                        <option value="学术">学术</option>
+                        <option value="其他">其他</option>
+                    </select>
+                    <input type="text" id="newCategory" placeholder="或输入新分类" style="margin-top:8px;">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%;">添加</button>
+            </form>
+        </div>
+
+        <!-- 复习模式 -->
+        <div id="review-tab" class="card" style="display:none;">
+            <h2>🧠 艾宾浩斯复习</h2>
+            <div id="reviewArea">
+                <div id="noReview" style="text-align:center;padding:40px;color:#666;">
+                    <p style="font-size:3rem;">🎉</p>
+                    <p>太棒了！暂无需要复习的内容</p>
+                </div>
+                <div id="flashcard" style="display:none;">
+                    <div class="flashcard-inner" id="flashcardInner" onclick="flipCard()">
+                        <div class="flashcard-front">
+                            <p id="cardEnglish" style="font-size:1.8rem;margin-bottom:15px;"></p>
+                            <p id="cardCategory" style="color:rgba(255,255,255,0.8);font-size:0.9rem;"></p>
+                        </div>
+                        <div class="flashcard-back" style="display:none;">
+                            <p id="cardExample" style="font-size:1.3rem;font-style:italic;"></p>
+                        </div>
+                    </div>
+                    <p style="text-align:center;color:#888;margin:15px 0;">点击卡片翻转</p>
+                    <div class="review-buttons">
+                        <button class="btn" style="background:#f44336;color:white;" onclick="reviewAnswer(0)">😵 忘记了</button>
+                        <button class="btn" style="background:#ff9800;color:white;" onclick="reviewAnswer(1)">🤔 有点印象</button>
+                        <button class="btn" style="background:#4CAF50;color:white;" onclick="reviewAnswer(2)">😊 记住了</button>
+                    </div>
+                    <p id="reviewProgress" style="text-align:center;margin-top:15px;color:#666;"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 设置 -->
+        <div id="settings-tab" class="card" style="display:none;">
+            <h2>⚙️ 数据管理</h2>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
+                <button class="btn btn-primary" onclick="exportData()">📤 导出数据</button>
+                <button class="btn" style="background:#2196F3;color:white;" onclick="document.getElementById('importFile').click()">📥 导入数据</button>
+                <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)">
+                <button class="btn" style="background:#f44336;color:white;" onclick="clearAllData()">🗑️ 清空数据</button>
+            </div>
+            <h3 style="margin:20px 0 10px;">分类管理</h3>
+            <div id="categoryList"></div>
+        </div>
+    </div>
+</body>
+</html>
+""
+
+<style>
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        .btn:hover { transform: translateY(-2px); opacity: 0.9; }
+        .btn-primary { background: #667eea; color: white; }
+        .word-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .word-item.due { border-left: 4px solid #f44336; }
+        .word-item.mastered { border-left: 4px solid #4CAF50; }
+        .word-content { flex: 1; min-width: 200px; }
+        .word-content h3 { color: #333; margin-bottom: 5px; }
+        .word-content p { color: #666; font-size: 0.9rem; }
+        .word-meta { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+        .word-meta .tag { background: #e0e0e0; color: #555; font-size: 0.75rem; padding: 3px 8px; }
+        .word-meta .category { background: #667eea; }
+        .word-actions { display: flex; gap: 8px; }
+        .word-actions button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .flashcard-inner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            min-height: 200px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: transform 0.3s;
+        }
+        .flashcard-inner:hover { transform: scale(1.02); }
+        .review-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .review-buttons button { flex: 1; min-width: 100px; }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+        .next-review {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 5px;
+        }
+        .next-review.due { color: #f44336; font-weight: bold; }
+        @media (max-width: 600px) {
+            .tabs { flex-direction: column; }
+            .tab-btn { width: 100%; }
+            .word-item { flex-direction: column; align-items: flex-start; }
+            .word-actions { width: 100%; justify-content: flex-end; }
+        }
+    </style>
+
+    <script>
+        // 艾宾浩斯复习间隔（小时）
+        const REVIEW_INTERVALS = [0.33, 24, 48, 96, 168, 360, 720]; // 20分钟, 1天, 2天, 4天, 7天, 15天, 30天
+
+        // 数据存储
+        let words = JSON.parse(localStorage.getItem('englishWords') || '[]');
+        let categories = JSON.parse(localStorage.getItem('categories') || '["日常用语","工作","旅游","学术","其他"]');
+        let currentTags = [];
+        let reviewQueue = [];
+        let currentReviewIndex = 0;
+        let isFlipped = false;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            renderWordList();
+            updateStats();
+            renderCategoryOptions();
+            setupTagInput();
+        });
+
+        // 标签输入
+        function setupTagInput() {
+            const input = document.getElementById('tagInput');
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const tag = input.value.trim();
+                    if (tag && !currentTags.includes(tag)) {
+                        currentTags.push(tag);
+                        renderTags();
+                    }
+                    input.value = '';
+                }
+            });
+        }
+
+        function renderTags() {
+            const container = document.getElementById('tagsContainer');
+            const input = document.getElementById('tagInput');
+            container.innerHTML = '';
+            currentTags.forEach((tag, i) => {
+                const span = document.createElement('span');
+                span.className = 'tag';
+                span.innerHTML = `${tag} <span class="remove" onclick="removeTag(${i})">×</span>`;
+                container.appendChild(span);
+            });
+            container.appendChild(input);
+        }
+
+        function removeTag(index) {
+            currentTags.splice(index, 1);
+            renderTags();
+        }
+
+        // 添加单词
+        function addWord(e) {
+            e.preventDefault();
+            const english = document.getElementById('english').value.trim();
+            const example = document.getElementById('example').value.trim();
+            const newCat = document.getElementById('newCategory').value.trim();
+            const category = newCat || document.getElementById('category').value;
+
+            if (newCat && !categories.includes(newCat)) {
+                categories.push(newCat);
+                localStorage.setItem('categories', JSON.stringify(categories));
+                renderCategoryOptions();
+            }
+
+            const word = {
+                id: Date.now(),
+                english,
+                example,
+                category,
+                createdAt: new Date().toISOString(),
+                reviewLevel: 0,
+                nextReview: new Date().toISOString(),
+                reviewCount: 0
+            };
+
+            words.push(word);
+            saveWords();
+            
+            // 重置表单
+            document.getElementById('addForm').reset();
+            
+            alert('添加成功！');
+            showTab('list');
+        }
+
+        // 保存数据
+        function saveWords() {
+            localStorage.setItem('englishWords', JSON.stringify(words));
+            renderWordList();
+            updateStats();
+        }
+
+        // 渲染单词列表
+        function renderWordList() {
+            const container = document.getElementById('wordList');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filterCat = document.getElementById('filterCategory').value;
+            
+            let filtered = words.filter(w => {
+                const matchSearch = !search || 
+                    w.english.toLowerCase().includes(search);
+                const matchCat = !filterCat || w.category === filterCat;
+                return matchSearch && matchCat;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-state">📭 暂无单词，快去添加吧！</div>';
+                return;
+            }
+
+            const now = new Date();
+            container.innerHTML = filtered.map(w => {
+                const isDue = new Date(w.nextReview) <= now;
+                const isMastered = w.reviewLevel >= REVIEW_INTERVALS.length;
+                const nextReviewText = getNextReviewText(w.nextReview);
+                
+                return `
+                    <div class="word-item ${isDue ? 'due' : ''} ${isMastered ? 'mastered' : ''}">
+                        <div class="word-content">
+                            <h3>${w.english}</h3>
+                            ${w.example ? `<p style="font-style:italic;color:#888;">${w.example}</p>` : ''}
+                            <div class="word-meta">
+                                <span class="tag category">${w.category}</span>
+                            </div>
+                            <p class="next-review ${isDue ? 'due' : ''}">${isMastered ? '✅ 已掌握' : nextReviewText}</p>
+                        </div>
+                        <div class="word-actions">
+                            <button onclick="editWord(${w.id})" style="background:#2196F3;color:white;">编辑</button>
+                            <button onclick="deleteWord(${w.id})" style="background:#f44336;color:white;">删除</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getNextReviewText(nextReview) {
+            const now = new Date();
+            const next = new Date(nextReview);
+            const diff = next - now;
+            
+            if (diff <= 0) return '🔔 需要复习';
+            
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const days = Math.floor(hours / 24);
+            
+            if (days > 0) return `⏰ ${days}天后复习`;
+            if (hours > 0) return `⏰ ${hours}小时后复习`;
+            return `⏰ ${Math.floor(diff / (1000 * 60))}分钟后复习`;
+        }
+</script>
+
+<script>
+        // 更新统计
+        function updateStats() {
+            const now = new Date();
+            const dueWords = words.filter(w => new Date(w.nextReview) <= now && w.reviewLevel < REVIEW_INTERVALS.length);
+            const mastered = words.filter(w => w.reviewLevel >= REVIEW_INTERVALS.length);
+            
+            document.getElementById('totalCount').textContent = words.length;
+            document.getElementById('dueCount').textContent = dueWords.length;
+            document.getElementById('masteredCount').textContent = mastered.length;
+        }
+
+        // 渲染分类选项
+        function renderCategoryOptions() {
+            const select = document.getElementById('filterCategory');
+            const addSelect = document.getElementById('category');
+            
+            select.innerHTML = '<option value="">全部分类</option>' + 
+                categories.map(c => `<option value="${c}">${c}</option>`).join('');
+            
+            addSelect.innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+            
+            // 设置页分类列表
+            const catList = document.getElementById('categoryList');
+            catList.innerHTML = categories.map(c => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#f5f5f5;border-radius:5px;margin-bottom:5px;">
+                    <span>${c}</span>
+                    <button onclick="deleteCategory('${c}')" style="background:#f44336;color:white;border:none;padding:5px 10px;border-radius:3px;cursor:pointer;">删除</button>
+                </div>
+            `).join('');
+        }
+
+        function deleteCategory(cat) {
+            if (words.some(w => w.category === cat)) {
+                alert('该分类下还有单词，无法删除！');
+                return;
+            }
+            if (confirm(`确定删除分类"${cat}"吗？`)) {
+                categories = categories.filter(c => c !== cat);
+                localStorage.setItem('categories', JSON.stringify(categories));
+                renderCategoryOptions();
+            }
+        }
+
+        // 删除单词
+        function deleteWord(id) {
+            if (confirm('确定删除这个单词吗？')) {
+                words = words.filter(w => w.id !== id);
+                saveWords();
+            }
+        }
+
+        // 编辑单词
+        function editWord(id) {
+            const word = words.find(w => w.id === id);
+            if (!word) return;
+            
+            const newEnglish = prompt('英文:', word.english);
+            if (newEnglish === null) return;
+            
+            const newChinese = prompt('中文:', word.chinese);
+            if (newChinese === null) return;
+            
+            word.english = newEnglish || word.english;
+            word.chinese = newChinese || word.chinese;
+            saveWords();
+        }
+
+        // 切换标签页
+        function showTab(tab) {
+            document.querySelectorAll('.card').forEach(c => c.style.display = 'none');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tab + '-tab').style.display = 'block';
+            event.target.classList.add('active');
+            
+            if (tab === 'review') {
+                startReview();
+            }
+        }
+
+        // 开始复习
+        function startReview() {
+            const now = new Date();
+            reviewQueue = words.filter(w => 
+                new Date(w.nextReview) <= now && 
+                w.reviewLevel < REVIEW_INTERVALS.length
+            );
+            
+            // 随机打乱
+            reviewQueue.sort(() => Math.random() - 0.5);
+            currentReviewIndex = 0;
+            
+            if (reviewQueue.length === 0) {
+                document.getElementById('noReview').style.display = 'block';
+                document.getElementById('flashcard').style.display = 'none';
+            } else {
+                document.getElementById('noReview').style.display = 'none';
+                document.getElementById('flashcard').style.display = 'block';
+                showCurrentCard();
+            }
+        }
+
+        function showCurrentCard() {
+            if (currentReviewIndex >= reviewQueue.length) {
+                document.getElementById('noReview').innerHTML = `
+                    <p style="font-size:3rem;">🎉</p>
+                    <p>本轮复习完成！</p>
+                    <button class="btn btn-primary" onclick="startReview()" style="margin-top:15px;">再来一轮</button>
+                `;
+                document.getElementById('noReview').style.display = 'block';
+                document.getElementById('flashcard').style.display = 'none';
+                return;
+            }
+            
+            const word = reviewQueue[currentReviewIndex];
+            document.getElementById('cardEnglish').textContent = word.english;
+            document.getElementById('cardCategory').textContent = word.category;
+            document.getElementById('cardExample').textContent = word.example || '';
+            document.getElementById('reviewProgress').textContent = 
+                `${currentReviewIndex + 1} / ${reviewQueue.length}`;
+            
+            // 重置卡片状态
+            isFlipped = false;
+            document.querySelector('.flashcard-front').style.display = 'flex';
+            document.querySelector('.flashcard-back').style.display = 'none';
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            document.querySelector('.flashcard-front').style.display = isFlipped ? 'none' : 'flex';
+            document.querySelector('.flashcard-back').style.display = isFlipped ? 'flex' : 'none';
+        }
+
+        // 复习回答
+        function reviewAnswer(quality) {
+            const word = reviewQueue[currentReviewIndex];
+            const wordIndex = words.findIndex(w => w.id === word.id);
+            
+            if (quality === 0) {
+                // 忘记了，重置到第一级
+                words[wordIndex].reviewLevel = 0;
+            } else if (quality === 1) {
+                // 有点印象，保持当前级别
+                // 不变
+            } else {
+                // 记住了，升级
+                words[wordIndex].reviewLevel = Math.min(
+                    words[wordIndex].reviewLevel + 1,
+                    REVIEW_INTERVALS.length
+                );
+            }
+            
+            // 计算下次复习时间
+            const level = words[wordIndex].reviewLevel;
+            const interval = level < REVIEW_INTERVALS.length ? REVIEW_INTERVALS[level] : REVIEW_INTERVALS[REVIEW_INTERVALS.length - 1];
+            const nextReview = new Date();
+            nextReview.setTime(nextReview.getTime() + interval * 60 * 60 * 1000);
+            words[wordIndex].nextReview = nextReview.toISOString();
+            words[wordIndex].reviewCount++;
+            
+            saveWords();
+            currentReviewIndex++;
+            showCurrentCard();
+        }
+
+        // 导出数据
+        function exportData() {
+            const data = {
+                words,
+                categories,
+                exportedAt: new Date().toISOString()
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `english-notebook-${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // 导入数据
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const data = JSON.parse(event.target.result);
+                    if (data.words && Array.isArray(data.words)) {
+                        const merge = confirm('是否合并数据？\n确定=合并，取消=覆盖');
+                        if (merge) {
+                            const existingIds = new Set(words.map(w => w.id));
+                            const newWords = data.words.filter(w => !existingIds.has(w.id));
+                            words = [...words, ...newWords];
+                        } else {
+                            words = data.words;
+                        }
+                        
+                        if (data.categories) {
+                            categories = [...new Set([...categories, ...data.categories])];
+                            localStorage.setItem('categories', JSON.stringify(categories));
+                        }
+                        
+                        saveWords();
+                        renderCategoryOptions();
+                        alert(`导入成功！共${merge ? '新增' : '导入'} ${merge ? data.words.filter(w => !new Set(words.map(w=>w.id)).has(w.id)).length : data.words.length} 个单词`);
+                    }
+                } catch (err) {
+                    alert('导入失败：文件格式错误');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        // 清空数据
+        function clearAllData() {
+            if (confirm('确定要清空所有数据吗？此操作不可恢复！')) {
+                if (confirm('再次确认：真的要删除所有单词吗？')) {
+                    words = [];
+                    localStorage.removeItem('englishWords');
+                    saveWords();
+                    alert('数据已清空');
+                }
+            }
+        }
+    </script>
