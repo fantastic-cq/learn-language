@@ -107,10 +107,51 @@
 </style>
 </head>
 <body>
-    <div class="container">
+    <!-- 语言选择界面 -->
+    <div id="languageSelector" class="language-selector">
+        <div class="language-card">
+            <h1>📚 选择学习语言</h1>
+            <p style="color:#666;margin-bottom:30px;">选择你想要学习的语言</p>
+            <div class="language-options">
+                <div class="language-option" onclick="selectLanguage('英语', '🇬🇧')">
+                    <span class="lang-flag">🇬🇧</span>
+                    <span>英语</span>
+                </div>
+                <div class="language-option" onclick="selectLanguage('日语', '🇯🇵')">
+                    <span class="lang-flag">🇯🇵</span>
+                    <span>日语</span>
+                </div>
+                <div class="language-option" onclick="selectLanguage('韩语', '🇰🇷')">
+                    <span class="lang-flag">🇰🇷</span>
+                    <span>韩语</span>
+                </div>
+                <div class="language-option" onclick="selectLanguage('法语', '🇫🇷')">
+                    <span class="lang-flag">🇫🇷</span>
+                    <span>法语</span>
+                </div>
+                <div class="language-option" onclick="selectLanguage('德语', '🇩🇪')">
+                    <span class="lang-flag">🇩🇪</span>
+                    <span>德语</span>
+                </div>
+                <div class="language-option" onclick="selectLanguage('西班牙语', '🇪🇸')">
+                    <span class="lang-flag">🇪🇸</span>
+                    <span>西班牙语</span>
+                </div>
+            </div>
+            <div style="margin-top:20px;">
+                <input type="text" id="customLanguage" placeholder="或输入其他语言..." style="padding:12px;border:2px solid #e0e0e0;border-radius:8px;width:200px;">
+                <button class="btn btn-primary" onclick="selectCustomLanguage()" style="margin-left:10px;">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主界面 -->
+    <div id="mainApp" class="container" style="display:none;">
         <header>
-            <h1>📚 我的英语笔记本</h1>
+            <h1 id="appTitle">📚 我的英语笔记本</h1>
             <p>基于艾宾浩斯遗忘曲线的智能复习系统</p>
+            <button class="change-lang-btn" onclick="changeLanguage()">🌐 切换语言</button>
+            <button class="settings-btn" onclick="toggleSettings()">⚙️ 设置</button>
             <div class="stats">
                 <span class="stat-item">📝 总词数: <span id="totalCount">0</span></span>
                 <span class="stat-item">🔥 今日待复习: <span id="dueCount">0</span></span>
@@ -122,7 +163,25 @@
             <button class="tab-btn active" onclick="showTab('list')">📋 单词列表</button>
             <button class="tab-btn" onclick="showTab('add')">➕ 添加新词</button>
             <button class="tab-btn" onclick="showTab('review')">🧠 开始复习</button>
-            <button class="tab-btn" onclick="showTab('settings')">⚙️ 设置</button>
+            <button class="tab-btn" onclick="showTab('writing')">✍️ 写文章</button>
+        </div>
+
+        <!-- 设置弹窗 -->
+        <div id="settings-modal" class="settings-modal" style="display:none;">
+            <div class="settings-modal-content">
+                <div class="settings-header">
+                    <h2>⚙️ 数据管理</h2>
+                    <button class="close-btn" onclick="toggleSettings()">×</button>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
+                    <button class="btn btn-primary" onclick="exportData()">📤 导出数据</button>
+                    <button class="btn" style="background:#2196F3;color:white;" onclick="document.getElementById('importFile').click()">📥 导入数据</button>
+                    <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)">
+                    <button class="btn" style="background:#f44336;color:white;" onclick="clearAllData()">🗑️ 清空数据</button>
+                </div>
+                <h3 style="margin:20px 0 10px;">分类管理</h3>
+                <div id="categoryList"></div>
+            </div>
         </div>
 
         <!-- 单词列表 -->
@@ -197,18 +256,31 @@
             </div>
         </div>
 
-        <!-- 设置 -->
-        <div id="settings-tab" class="card" style="display:none;">
-            <h2>⚙️ 数据管理</h2>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
-                <button class="btn btn-primary" onclick="exportData()">📤 导出数据</button>
-                <button class="btn" style="background:#2196F3;color:white;" onclick="document.getElementById('importFile').click()">📥 导入数据</button>
-                <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)">
-                <button class="btn" style="background:#f44336;color:white;" onclick="clearAllData()">🗑️ 清空数据</button>
+        <!-- 写文章 -->
+        <div id="writing-tab" class="card" style="display:none;">
+            <h2>✍️ 写作</h2>
+            <div id="articleEditor">
+                <div class="form-group">
+                    <label>文章标题</label>
+                    <input type="text" id="articleTitle" placeholder="My Day / A Letter to...">
+                </div>
+                <div class="form-group">
+                    <label>文章内容</label>
+                    <textarea id="articleContent" style="min-height:200px;" placeholder="Start writing your article here..."></textarea>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="saveArticle()">💾 保存文章</button>
+                    <button class="btn" style="background:#ff9800;color:white;" onclick="clearEditor()">🗑️ 清空</button>
+                </div>
+                <p id="wordCount" style="margin-top:10px;color:#888;font-size:0.9rem;">字数统计: 0 词</p>
             </div>
-            <h3 style="margin:20px 0 10px;">分类管理</h3>
-            <div id="categoryList"></div>
+            
+            <hr style="margin:30px 0;border:none;border-top:1px solid #e0e0e0;">
+            
+            <h3 style="margin-bottom:15px;">📚 我的文章</h3>
+            <div id="articleList"></div>
         </div>
+    </div>
     </div>
 </body>
 </html>
@@ -291,6 +363,159 @@
             .word-item { flex-direction: column; align-items: flex-start; }
             .word-actions { width: 100%; justify-content: flex-end; }
         }
+        
+        /* 文章样式 */
+        .article-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-left: 4px solid #667eea;
+        }
+        .article-content { flex: 1; min-width: 200px; }
+        .article-content h3 { color: #333; margin-bottom: 8px; }
+        .article-preview { color: #666; font-size: 0.9rem; line-height: 1.5; }
+        .article-meta { display: flex; gap: 15px; margin-top: 10px; color: #888; font-size: 0.85rem; }
+        .article-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+        .article-modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .article-modal-content h2 { margin-bottom: 10px; color: #333; }
+        .article-date { color: #888; font-size: 0.9rem; margin-bottom: 20px; }
+        .article-body { line-height: 1.8; color: #444; white-space: pre-wrap; }
+        
+        /* 语言选择样式 */
+        .language-selector {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .language-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            max-width: 500px;
+            width: 100%;
+        }
+        .language-card h1 { color: #333; margin-bottom: 10px; }
+        .language-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .language-option {
+            padding: 20px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .language-option:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+            transform: translateY(-3px);
+        }
+        .lang-flag { font-size: 2rem; }
+        .change-lang-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        .change-lang-btn:hover { background: rgba(255,255,255,0.3); }
+        .settings-btn {
+            position: absolute;
+            top: 20px;
+            right: 130px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        .settings-btn:hover { background: rgba(255,255,255,0.3); }
+        .settings-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+        .settings-modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .settings-header h2 { margin: 0; }
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #888;
+        }
+        .close-btn:hover { color: #333; }
+        header { position: relative; }
+        @media (max-width: 500px) {
+            .language-options { grid-template-columns: repeat(2, 1fr); }
+        }
     </style>
 
     <script>
@@ -300,18 +525,60 @@
         // 数据存储
         let words = JSON.parse(localStorage.getItem('englishWords') || '[]');
         let categories = JSON.parse(localStorage.getItem('categories') || '["日常用语","工作","旅游","学术","其他"]');
+        let articles = JSON.parse(localStorage.getItem('englishArticles') || '[]');
         let currentTags = [];
         let reviewQueue = [];
         let currentReviewIndex = 0;
         let isFlipped = false;
+        let editingArticleId = null;
+        let currentLanguage = localStorage.getItem('studyLanguage') || '';
+        let currentFlag = localStorage.getItem('studyFlag') || '🇬🇧';
 
         // 初始化
         document.addEventListener('DOMContentLoaded', () => {
+            // 检查是否已选择语言
+            if (currentLanguage) {
+                showMainApp();
+            }
             renderWordList();
             updateStats();
             renderCategoryOptions();
             setupTagInput();
+            renderArticleList();
+            setupWordCount();
         });
+
+        // 语言选择
+        function selectLanguage(lang, flag) {
+            currentLanguage = lang;
+            currentFlag = flag;
+            localStorage.setItem('studyLanguage', lang);
+            localStorage.setItem('studyFlag', flag);
+            showMainApp();
+        }
+
+        function selectCustomLanguage() {
+            const lang = document.getElementById('customLanguage').value.trim();
+            if (lang) {
+                selectLanguage(lang, '📖');
+            }
+        }
+
+        function showMainApp() {
+            document.getElementById('languageSelector').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            document.getElementById('appTitle').textContent = `📚 我的${currentLanguage}笔记本`;
+        }
+
+        function changeLanguage() {
+            document.getElementById('languageSelector').style.display = 'flex';
+            document.getElementById('mainApp').style.display = 'none';
+        }
+
+        function toggleSettings() {
+            const modal = document.getElementById('settings-modal');
+            modal.style.display = modal.style.display === 'none' ? 'flex' : 'none';
+        }
 
         // 标签输入
         function setupTagInput() {
@@ -674,6 +941,139 @@
                     saveWords();
                     alert('数据已清空');
                 }
+            }
+        }
+
+        // ========== 文章功能 ==========
+        
+        // 字数统计
+        function setupWordCount() {
+            const content = document.getElementById('articleContent');
+            if (content) {
+                content.addEventListener('input', updateWordCount);
+            }
+        }
+
+        function updateWordCount() {
+            const content = document.getElementById('articleContent').value.trim();
+            const words = content ? content.split(/\s+/).filter(w => w.length > 0).length : 0;
+            document.getElementById('wordCount').textContent = `字数统计: ${words} 词`;
+        }
+
+        // 保存文章
+        function saveArticle() {
+            const title = document.getElementById('articleTitle').value.trim();
+            const content = document.getElementById('articleContent').value.trim();
+            
+            if (!title || !content) {
+                alert('请填写标题和内容！');
+                return;
+            }
+
+            if (editingArticleId) {
+                // 编辑模式
+                const index = articles.findIndex(a => a.id === editingArticleId);
+                if (index !== -1) {
+                    articles[index].title = title;
+                    articles[index].content = content;
+                    articles[index].updatedAt = new Date().toISOString();
+                    articles[index].wordCount = content.split(/\s+/).filter(w => w.length > 0).length;
+                }
+                editingArticleId = null;
+            } else {
+                // 新建模式
+                const article = {
+                    id: Date.now(),
+                    title,
+                    content,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString(),
+                    wordCount: content.split(/\s+/).filter(w => w.length > 0).length
+                };
+                articles.unshift(article);
+            }
+
+            localStorage.setItem('englishArticles', JSON.stringify(articles));
+            clearEditor();
+            renderArticleList();
+            alert('保存成功！');
+        }
+
+        // 清空编辑器
+        function clearEditor() {
+            document.getElementById('articleTitle').value = '';
+            document.getElementById('articleContent').value = '';
+            document.getElementById('wordCount').textContent = '字数统计: 0 词';
+            editingArticleId = null;
+        }
+
+        // 渲染文章列表
+        function renderArticleList() {
+            const container = document.getElementById('articleList');
+            if (!container) return;
+            
+            if (articles.length === 0) {
+                container.innerHTML = '<div class="empty-state">📭 暂无文章，开始写作吧！</div>';
+                return;
+            }
+
+            container.innerHTML = articles.map(a => `
+                <div class="article-item">
+                    <div class="article-content">
+                        <h3>${a.title}</h3>
+                        <p class="article-preview">${a.content.substring(0, 100)}${a.content.length > 100 ? '...' : ''}</p>
+                        <div class="article-meta">
+                            <span>📝 ${a.wordCount} 词</span>
+                            <span>📅 ${new Date(a.createdAt).toLocaleDateString('zh-CN')}</span>
+                        </div>
+                    </div>
+                    <div class="word-actions">
+                        <button onclick="viewArticle(${a.id})" style="background:#4CAF50;color:white;">查看</button>
+                        <button onclick="editArticle(${a.id})" style="background:#2196F3;color:white;">编辑</button>
+                        <button onclick="deleteArticle(${a.id})" style="background:#f44336;color:white;">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 查看文章
+        function viewArticle(id) {
+            const article = articles.find(a => a.id === id);
+            if (!article) return;
+            
+            const modal = document.createElement('div');
+            modal.className = 'article-modal';
+            modal.innerHTML = `
+                <div class="article-modal-content">
+                    <h2>${article.title}</h2>
+                    <p class="article-date">📅 ${new Date(article.createdAt).toLocaleDateString('zh-CN')} · ${article.wordCount} 词</p>
+                    <div class="article-body">${article.content.replace(/\n/g, '<br>')}</div>
+                    <button class="btn btn-primary" onclick="this.parentElement.parentElement.remove()">关闭</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // 编辑文章
+        function editArticle(id) {
+            const article = articles.find(a => a.id === id);
+            if (!article) return;
+            
+            document.getElementById('articleTitle').value = article.title;
+            document.getElementById('articleContent').value = article.content;
+            editingArticleId = id;
+            updateWordCount();
+            
+            // 滚动到编辑器
+            document.getElementById('articleEditor').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 删除文章
+        function deleteArticle(id) {
+            if (confirm('确定删除这篇文章吗？')) {
+                articles = articles.filter(a => a.id !== id);
+                localStorage.setItem('englishArticles', JSON.stringify(articles));
+                renderArticleList();
             }
         }
     </script>
