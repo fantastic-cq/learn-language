@@ -173,6 +173,7 @@ export default function App() {
         categories={categories}
         onImport={handleImport}
         onClear={handleClear}
+        onAddCategory={addCategory}
         onDeleteCategory={deleteCategory}
       />
     </div>

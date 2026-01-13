@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Word, Article } from '../types'
 
 interface Props {
@@ -8,11 +9,25 @@ interface Props {
   categories: string[]
   onImport: (data: { words?: Word[], articles?: Article[], categories?: string[] }) => void
   onClear: () => void
+  onAddCategory: (cat: string) => void
   onDeleteCategory: (cat: string) => void
 }
 
-export default function Settings({ isOpen, onClose, words, articles, categories, onImport, onClear, onDeleteCategory }: Props) {
+export default function Settings({ isOpen, onClose, words, articles, categories, onImport, onClear, onAddCategory, onDeleteCategory }: Props) {
+  const [newCategory, setNewCategory] = useState('')
+
   if (!isOpen) return null
+
+  const handleAddCategory = () => {
+    const trimmed = newCategory.trim()
+    if (!trimmed) return
+    if (categories.includes(trimmed)) {
+      alert('该分类已存在！')
+      return
+    }
+    onAddCategory(trimmed)
+    setNewCategory('')
+  }
 
   const exportData = () => {
     const data = {
@@ -86,6 +101,17 @@ export default function Settings({ isOpen, onClose, words, articles, categories,
           <button className="btn btn-danger" onClick={handleClear}>🗑️ 清空数据</button>
         </div>
         <h3 style={{ margin: '20px 0 10px' }}>分类管理</h3>
+        <div style={{ display: 'flex', gap: 10, marginBottom: 15 }}>
+          <input
+            type="text"
+            value={newCategory}
+            onChange={e => setNewCategory(e.target.value)}
+            placeholder="输入新分类名称"
+            style={{ flex: 1, padding: '8px 12px', border: '1px solid #ddd', borderRadius: 5 }}
+            onKeyDown={e => e.key === 'Enter' && handleAddCategory()}
+          />
+          <button onClick={handleAddCategory} style={{ background: '#4CAF50', color: 'white', border: 'none', padding: '8px 16px', borderRadius: 5, cursor: 'pointer' }}>添加</button>
+        </div>
         {categories.map(c => (
           <div key={c} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10, background: '#f5f5f5', borderRadius: 5, marginBottom: 5 }}>
             <span>{c}</span>
