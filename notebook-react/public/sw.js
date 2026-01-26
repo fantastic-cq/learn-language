@@ -9,12 +9,9 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("fetch", (event) => {
   event.respondWith(
-    caches.match(event.request).then((response) => {
-      if (response) {
-        return response;
-      }
-      return fetch(event.request).then((response) => {
-        if (!response || response.status !== 200 || response.type !== "basic") {
+    fetch(event.request)
+      .then((response) => {
+        if (!response || response.status !== 200) {
           return response;
         }
         const responseToCache = response.clone();
@@ -22,8 +19,11 @@ self.addEventListener("fetch", (event) => {
           cache.put(event.request, responseToCache);
         });
         return response;
-      });
-    })
+      })
+      .catch(() => {
+        // 网络失败时再用缓存
+        return caches.match(event.request);
+      })
   );
 });
 
